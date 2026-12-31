@@ -15,27 +15,28 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
       {
         clientID: process.env.GOOGLE_CLIENT_ID,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-        callbackURL: process.env.GOOGLE_CALLBACK_URL || 'http://localhost:5000/api/auth/google/callback',
+        callbackURL: process.env.GOOGLE_CALLBACK_URL || 'http://localhost:5002/api/auth/google/callback',
       },
       async (accessToken, refreshToken, profile, done) => {
         try {
-          let user = await User.findOne({ googleId: profile.id });
+          const email = profile.emails?.find((entry) => entry.verified !== false)?.value?.trim().toLowerCase();
+          if (!email) return done(new Error('Google did not return an email address for this account.'));
+          let user = await User.findOne({ where: { googleId: profile.id } });
 
           if (user) {
             return done(null, user);
           }
 
-          user = await User.findOne({ email: profile.emails[0].value });
+          user = await User.findOne({ where: { email } });
 
           if (user) {
-            user.googleId = profile.id;
-            await user.save();
+            await user.update({ googleId: profile.id });
             return done(null, user);
           }
 
           user = await User.create({
             name: profile.displayName,
-            email: profile.emails[0].value,
+            email,
             googleId: profile.id,
             role: 'MERN',
             experienceLevel: 'Beginner',
@@ -58,7 +59,7 @@ passport.serializeUser((user, done) => {
 
 passport.deserializeUser(async (id, done) => {
   try {
-    const user = await User.findById(id);
+    const user = await User.findByPk(id);
     done(null, user);
   } catch (error) {
     done(error, null);

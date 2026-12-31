@@ -1,347 +1,57 @@
-# Architecture Documentation
+# Architecture
 
-## System Architecture
+Interview Studio is a React SPA backed by an Express API. The API owns authentication, interview state, AI calls, scoring, and persistence. MySQL is the source of truth; the browser stores only the signed JWT and public user profile.
 
-### High-Level Overview
-
-```
-┌─────────────┐         ┌─────────────┐         ┌─────────────┐
-│   Client    │────────▶│   Backend   │────────▶│   MongoDB   │
-│  (React)    │◀────────│  (Express)  │         │   Atlas     │
-└─────────────┘         └─────────────┘         └─────────────┘
-                              │
-                              ▼
-                       ┌─────────────┐
-                       │   OpenAI    │
-                       │     API     │
-                       └─────────────┘
+```text
+React + Vite
+  ├── AuthContext / ThemeContext
+  ├── pages and reusable layout
+  └── Axios service layer ── Bearer JWT ──▶ Express API
+                                      ├── validation + rate limits + Helmet
+                                      ├── auth and interview controllers
+                                      ├── Groq interview service (local fallback)
+                                      └── Sequelize ──▶ MySQL / TiDB
 ```
 
-## Backend Architecture
+## Request flow
 
-### Folder Structure
-```
-server/
-├── config/          # Configuration files
-│   ├── database.js  # MongoDB connection
-│   └── passport.js  # OAuth configuration
-├── controllers/      # Request handlers
-│   ├── authController.js
-│   └── interviewController.js
-├── middleware/      # Express middleware
-│   ├── auth.js      # JWT authentication
-│   ├── errorHandler.js
-│   └── validation.js
-├── models/          # Mongoose schemas
-│   ├── User.js
-│   └── InterviewSession.js
-├── routes/          # API routes
-│   ├── authRoutes.js
-│   └── interviewRoutes.js
-├── services/        # Business logic
-│   └── aiService.js # OpenAI integration
-└── utils/           # Helper functions
-    └── generateToken.js
-```
+1. The client calls a route through `client/src/services`.
+2. Public auth endpoints validate input. Protected routes validate the bearer JWT and load the corresponding Sequelize user.
+3. Controllers check ownership and input, then call the AI service or the database.
+4. Interview prompts and feedback are saved as JSON columns, while indexed relational columns support history and analytics queries. Coding submissions, public example-test summaries, revealed hints, and question-level feedback live in the existing JSON session fields; no schema migration is needed for these additions.
+5. The controller returns a stable JSON response; client pages render loading, empty, success, and error states inline.
 
-### Request Flow
+## Data model
 
-1. **Client Request** → Express Router
-2. **Middleware** → Authentication, Validation
-3. **Controller** → Business logic orchestration
-4. **Service** → External API calls, complex logic
-5. **Model** → Database operations
-6. **Response** → JSON to client
+### `users`
 
-### Authentication Flow
+Integer primary key, unique email and optional Google ID, password hash, name, role, experience level, completed interview count, and timestamps.
 
-```
-User Login
-  ↓
-POST /api/auth/login
-  ↓
-authController.login()
-  ↓
-User.comparePassword()
-  ↓
-generateToken()
-  ↓
-Return JWT + User Data
-  ↓
-Client stores token
-  ↓
-Subsequent requests include: Authorization: Bearer <token>
-  ↓
-protect middleware validates token
-```
+### `interview_sessions`
 
-### Interview Flow
+Integer primary key and indexed foreign key to `users`; role, difficulty, type, optional company/job context, question and answer JSON, conversation history, feedback, score, status, completion time, and timestamps. Deleting a user cascades to their sessions.
 
-```
-Start Interview
-  ↓
-POST /api/interviews/start
-  ↓
-interviewController.startInterview()
-  ↓
-aiService.generateFirstQuestion()
-  ↓
-OpenAI API call
-  ↓
-Create InterviewSession
-  ↓
-Return session + first question
-  ↓
-─────────────────────────────
-  ↓
-Submit Answer
-  ↓
-POST /api/interviews/:id/answer
-  ↓
-Save answer to session
-  ↓
-If not last question:
-  ↓
-  aiService.generateFollowUpQuestion()
-  ↓
-  Return next question
-  ↓
-If last question:
-  ↓
-  aiService.evaluateInterview()
-  ↓
-  Calculate score
-  ↓
-  Return feedback
-```
+Migrations are under `server/db/migrations`; the Sequelize CLI records applied migrations in `sequelize_meta`. Schema changes should be new migrations, not runtime model synchronization.
 
-## Frontend Architecture
+## AI and fallback behavior
 
-### Folder Structure
-```
-client/src/
-├── components/      # Reusable UI components
-│   └── Layout.jsx
-├── pages/           # Page components
-│   ├── Home.jsx
-│   ├── Login.jsx
-│   ├── Dashboard.jsx
-│   ├── Interview.jsx
-│   └── ...
-├── context/         # React Context
-│   └── AuthContext.jsx
-├── hooks/           # Custom hooks
-│   └── useSpeechToText.js
-├── services/        # API services
-│   ├── api.js
-│   ├── authService.js
-│   └── interviewService.js
-└── utils/           # Helper functions
-    └── PrivateRoute.jsx
-```
+With `GROQ_API_KEY`, `server/services/aiService.js` calls Groq chat completions to generate conversational and system-design prompts and evaluate completed rounds. If the key is not set or the provider call fails, deterministic role-aware fallback prompts and a transparent heuristic scorecard keep the flow usable. DSA prompts come from the local challenge bank. The browser runs only public JavaScript examples in a sandboxed, network-blocked Web Worker with a time limit; the server labels those reported results unverified. Coding and design drafts are saved in browser storage until submission.
 
-### State Management
+## Practice modes
 
-- **Auth State**: React Context (`AuthContext`)
-- **Component State**: React Hooks (`useState`, `useEffect`)
-- **API State**: Service layer with Axios interceptors
+- Technical, behavioural, and mixed sessions use adaptive follow-up prompts based on the conversation.
+- Coding sessions serve curated DSA prompts, preserve source code and explanations in MySQL JSON, reveal hints one at a time, and score correctness/complexity/edge-case/explanation dimensions when Groq is configured.
+- System-design sessions use a structured canvas and a follow-up interviewer that probes requirements, architecture, data, reliability, and trade-offs.
+- The scorecard lists feedback per question and links directly into a focused retry. Analytics aggregates recurring missed topics and a daily practice streak.
 
-### Routing
+## Legacy database import
 
-```
-/                    → Home
-/login               → Login
-/register            → Register
-/dashboard           → Dashboard (Protected)
-/interviews/new      → New Interview (Protected)
-/interviews/:id      → Interview Session (Protected)
-/interviews          → Interview History (Protected)
-/analytics           → Analytics (Protected)
-/profile             → Profile (Protected)
-/auth/callback       → OAuth Callback
-```
+The application no longer connects to MongoDB at runtime. `server/scripts/import-mongodb.js` is a separate, explicit one-time importer. It reads the old Mongoose `users` and `interviewsessions` collections, maps user references to new integer IDs, and imports only if the target MySQL user and session tables are empty. It never drops or writes to the MongoDB source.
 
-## Database Schema
+## Security and operations
 
-### User Collection
-```javascript
-{
-  _id: ObjectId,
-  name: String,
-  email: String (unique),
-  password: String (hashed),
-  googleId: String (optional),
-  role: Enum['Frontend', 'Backend', 'MERN', 'Full Stack'],
-  experienceLevel: Enum['Beginner', 'Intermediate', 'Advanced'],
-  interviewHistory: [ObjectId], // References to InterviewSession
-  createdAt: Date
-}
-```
-
-### InterviewSession Collection
-```javascript
-{
-  _id: ObjectId,
-  userId: ObjectId (ref: User),
-  role: String,
-  difficulty: String,
-  interviewType: String,
-  questions: [{
-    question: String,
-    questionNumber: Number,
-    askedAt: Date,
-    context: String
-  }],
-  answers: [{
-    answer: String,
-    questionNumber: Number,
-    submittedAt: Date,
-    timeSpent: Number,
-    isVoiceAnswer: Boolean
-  }],
-  aiFeedback: {
-    overallScore: Number,
-    strengths: [String],
-    weaknesses: [String],
-    missedTopics: [String],
-    suggestions: [String],
-    roleSpecificFeedback: String,
-    detailedEvaluation: String
-  },
-  score: Number,
-  status: Enum['in-progress', 'completed', 'abandoned'],
-  currentQuestionNumber: Number,
-  totalQuestions: Number,
-  conversationHistory: [{
-    role: String,
-    content: String,
-    timestamp: Date
-  }],
-  createdAt: Date,
-  completedAt: Date
-}
-```
-
-## AI Service Architecture
-
-### Prompt Engineering Strategy
-
-1. **System Prompt**: Defines AI behavior
-   - Role: Senior interviewer
-   - Interview style based on difficulty
-   - Focus areas based on role
-
-2. **Context Management**: Maintains conversation history
-   - Previous questions and answers
-   - Interview flow
-   - User's demonstrated knowledge
-
-3. **Question Generation**:
-   - First question: Role + difficulty specific
-   - Follow-up: Context-aware, probes deeper
-
-4. **Evaluation**:
-   - Comprehensive analysis
-   - Structured JSON response
-   - Score calculation (0-100)
-
-### OpenAI API Usage
-
-- **Model**: GPT-4
-- **Temperature**: 0.7 (questions), 0.3 (evaluation)
-- **Max Tokens**: 200 (questions), 1500 (evaluation)
-- **Response Format**: JSON for evaluation
-
-## Security Architecture
-
-### Authentication
-- **JWT Tokens**: Stateless authentication
-- **Token Storage**: localStorage (client)
-- **Token Expiry**: 30 days
-- **Password Hashing**: bcrypt (12 rounds)
-
-### Authorization
-- **Protected Routes**: Middleware check
-- **User Isolation**: User can only access own data
-- **Session Validation**: JWT verification on each request
-
-### Data Protection
-- **Input Validation**: express-validator
-- **SQL Injection**: N/A (MongoDB)
-- **XSS**: React auto-escaping
-- **CSRF**: SameSite cookies (if using cookies)
-
-## API Design
-
-### RESTful Principles
-- **Resources**: `/interviews`, `/auth`
-- **HTTP Methods**: GET, POST, PUT, DELETE
-- **Status Codes**: 200, 201, 400, 401, 404, 500
-- **Response Format**: JSON
-
-### Error Handling
-```javascript
-{
-  success: false,
-  message: "Error message",
-  errors: [...] // Validation errors
-}
-```
-
-### Success Response
-```javascript
-{
-  success: true,
-  data: {...},
-  // or
-  token: "...",
-  user: {...}
-}
-```
-
-## Performance Considerations
-
-### Backend
-- **Database Indexing**: email (unique), userId
-- **Connection Pooling**: Mongoose default
-- **Async/Await**: Non-blocking operations
-
-### Frontend
-- **Code Splitting**: React Router lazy loading (optional)
-- **API Caching**: Consider React Query (future)
-- **Bundle Size**: Vite optimization
-
-### AI Service
-- **Caching**: Not implemented (consider for common questions)
-- **Rate Limiting**: Consider adding middleware
-- **Timeout Handling**: Axios timeout configuration
-
-## Scalability
-
-### Horizontal Scaling
-- **Stateless Backend**: JWT enables multiple instances
-- **Database**: MongoDB Atlas sharding
-- **CDN**: Vercel edge network
-
-### Vertical Scaling
-- **Database**: MongoDB Atlas auto-scaling
-- **Backend**: Render/Railway auto-scaling
-
-## Monitoring & Logging
-
-### Recommended
-- **Application Logs**: Console logs (production: structured logging)
-- **Error Tracking**: Sentry
-- **Performance**: APM tools
-- **Database**: MongoDB Atlas monitoring
-
-## Future Enhancements
-
-1. **Real-time Updates**: WebSockets for live interview
-2. **Caching Layer**: Redis for sessions
-3. **Rate Limiting**: Prevent abuse
-4. **Analytics**: Enhanced tracking
-5. **PDF Export**: Interview reports
-6. **Dark Mode**: UI enhancement
-7. **Multi-language**: Internationalization
-
+- Passwords use bcrypt hashes; JWT signing requires a 32 character secret.
+- Helmet, CORS allowlisting, JSON body limits, and API/auth rate limits are enabled.
+- TiDB Cloud connections use TLS; provider CA handling can be supplied through the MySQL URL/environment if required.
+- `GET /api/health` checks both API availability and MySQL authentication.
+- `FRONTEND_URL` accepts a comma separated origin allowlist.

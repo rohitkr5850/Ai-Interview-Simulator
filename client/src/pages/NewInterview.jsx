@@ -1,302 +1,87 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { FiArrowLeft, FiBriefcase, FiCheck, FiChevronRight, FiClock, FiLayers, FiTarget } from 'react-icons/fi';
 import { interviewService } from '../services/interviewService.js';
-import { useTheme } from '../context/ThemeContext.jsx';
+import { resumeService } from '../services/resumeService.js';
+import { extractKnownSkills } from '../../../shared/resumeSkills.js';
 
-const NewInterview = () => {
-  const [config, setConfig] = useState({
-    role: 'MERN',
-    difficulty: 'Intermediate',
-    interviewType: 'Technical',
-    totalQuestions: 7,
-  });
+const roles = ['Frontend Developer', 'Backend Developer', 'Full Stack Engineer', 'Data Analyst', 'Product Manager', 'UX Designer', 'DevOps Engineer', 'Software Engineer'];
+const levels = ['Beginner', 'Intermediate', 'Advanced'];
+const types = [
+  { value: 'Technical', title: 'Technical', detail: 'Role knowledge, decisions and problem solving' },
+  { value: 'HR', title: 'Behavioural', detail: 'Experience, teamwork and communication' },
+  { value: 'Mixed', title: 'Mixed', detail: 'A balanced round with both styles' },
+  { value: 'Coding', title: 'DSA coding', detail: 'Solve a problem in a code workspace with runnable examples' },
+  { value: 'System Design', title: 'System design', detail: 'Clarify requirements, shape architecture and defend trade-offs' },
+];
+
+export default function NewInterview() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedType = searchParams.get('type');
+  const [config, setConfig] = useState({ role: 'Frontend Developer', difficulty: 'Intermediate', interviewType: ['Technical', 'HR', 'Mixed', 'Coding', 'System Design'].includes(requestedType) ? requestedType : 'Mixed', totalQuestions: requestedType === 'Coding' ? 2 : requestedType === 'System Design' ? 1 : 7, targetCompany: '', focusArea: (searchParams.get('focus') || '').slice(0, 200), jobDescription: '', resumeId: '' });
+  const [resumes, setResumes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const navigate = useNavigate();
-  const { theme } = useTheme();
+  const set = (key, value) => setConfig((current) => ({ ...current, [key]: value }));
+  const selectedResume = useMemo(() => resumes.find((resume) => String(resume.id) === config.resumeId), [resumes, config.resumeId]);
+  const jobSkills = useMemo(() => extractKnownSkills(config.jobDescription), [config.jobDescription]);
+  const matchedSkills = jobSkills.filter((skill) => selectedResume?.skills?.includes(skill));
+  const missingSkills = jobSkills.filter((skill) => !selectedResume?.skills?.includes(skill));
 
-  const handleChange = (e) => {
-    setConfig({
-      ...config,
-      [e.target.name]: e.target.value,
-    });
-  };
+  useEffect(() => {
+    let active = true;
+    resumeService.list().then((response) => { if (active) setResumes(response.resumes || []); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const submit = async (event) => {
+    event.preventDefault();
     setError('');
     setLoading(true);
-
     try {
       const response = await interviewService.startInterview(config);
       navigate(`/interviews/${response.session.id}`);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to start interview');
+      setError(err.response?.data?.message || 'Could not prepare this interview. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const isQuotaError = error.includes('quota exceeded') || error.includes('billing');
-  const isInvalidApiKeyError = error.includes('API key is invalid');
-  const isRateLimitError = error.includes('rate limit exceeded');
-
-  return (
-    <div className={`min-h-screen ${
-      theme === 'dark' ? 'bg-gray-900' : 'bg-gray-50'
-    }`}>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className={`rounded-2xl shadow-premium-lg p-8 lg:p-12 ${
-          theme === 'dark' ? 'card-premium-dark' : 'card-premium'
-        }`}>
-          {/* Header */}
-          <div className="mb-8">
-            <div className={`inline-block px-3 py-1 rounded-full mb-4 text-sm font-medium ${
-              theme === 'dark'
-                ? 'bg-purple-500/20 text-purple-300'
-                : 'bg-purple-100 text-purple-700'
-            }`}>
-              Configure Interview
-            </div>
-            <h1 className={`text-4xl font-bold mb-3 ${
-              theme === 'dark' ? 'text-white' : 'text-gray-900'
-            }`}>
-              Start New Interview
-            </h1>
-            <p className={`${
-              theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-            }`}>
-              Customize your interview settings to match your practice goals
-            </p>
+  return <main className="studio-container studio-page-enter py-9 sm:py-14">
+    <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm font-semibold studio-muted hover:text-[var(--ink)]"><FiArrowLeft /> Back to overview</Link>
+    <div className="mt-7 grid min-w-0 gap-7 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <section className="studio-card min-w-0 p-5 sm:p-8 lg:p-10">
+        <div className="studio-eyebrow">Build your practice round</div>
+        <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Make it feel like the real thing.</h1>
+        <p className="mt-3 max-w-2xl leading-7 studio-muted">Shape the role, level and context. Your interviewer will use these details to make the conversation more relevant.</p>
+        {error && <div role="alert" className="mt-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
+        <form onSubmit={submit} className="mt-8 space-y-8">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="block sm:col-span-2"><span className="mb-2 block text-sm font-bold">Role you’re interviewing for</span>
+              <input className="studio-input" list="role-options" value={config.role} maxLength={100} onChange={(e) => set('role', e.target.value)} required placeholder="e.g. Frontend Engineer" />
+              <datalist id="role-options">{roles.map((role) => <option key={role} value={role} />)}</datalist>
+            </label>
+            <label className="block"><span className="mb-2 block text-sm font-bold">Experience level</span><select className="studio-input" value={config.difficulty} onChange={(e) => set('difficulty', e.target.value)}>{levels.map((level) => <option key={level}>{level}</option>)}</select></label>
+            <label className="block"><span className="mb-2 block text-sm font-bold">{config.interviewType === 'Coding' ? 'Coding challenges' : config.interviewType === 'System Design' ? 'Design prompts' : 'Questions in this round'}</span><select className="studio-input" value={config.totalQuestions} onChange={(e) => set('totalQuestions', Number(e.target.value))}>{(config.interviewType === 'Coding' ? [1, 2, 3] : config.interviewType === 'System Design' ? [1, 2] : [5, 7, 10]).map((count) => <option key={count} value={count}>{count} {config.interviewType === 'Coding' ? (count === 1 ? 'challenge' : 'challenges') : config.interviewType === 'System Design' ? (count === 1 ? 'design prompt' : 'design prompts') : 'questions'} · about {count * (config.interviewType === 'Coding' ? 12 : config.interviewType === 'System Design' ? 20 : 3)} min</option>)}</select></label>
           </div>
-
-          {/* Error Message */}
-          {error && (
-            <div className={`mb-6 px-4 py-4 rounded-xl flex items-start space-x-3 ${
-              isQuotaError
-                ? theme === 'dark'
-                  ? 'bg-yellow-900/20 border border-yellow-700 text-yellow-300'
-                  : 'bg-yellow-50 border border-yellow-400 text-yellow-800'
-                : theme === 'dark'
-                  ? 'bg-red-900/20 border border-red-700 text-red-300'
-                  : 'bg-red-50 border border-red-400 text-red-700'
-            }`}>
-              <svg className={`w-6 h-6 flex-shrink-0 mt-0.5 ${
-                isQuotaError ? 'text-yellow-500' : 'text-red-500'
-              }`} fill="currentColor" viewBox="0 0 20 20">
-                {isQuotaError ? (
-                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                ) : (
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                )}
-              </svg>
-              <div className="flex-1">
-                <p className="font-semibold mb-1">{error}</p>
-                {isQuotaError && (
-                  <div className="mt-2 space-y-1">
-                    <a
-                      href="https://platform.openai.com/account/billing"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`text-sm underline block ${
-                        theme === 'dark' ? 'text-yellow-400 hover:text-yellow-300' : 'text-yellow-900 hover:text-yellow-800'
-                      }`}
-                    >
-                      Add credits to your OpenAI account →
-                    </a>
-                    <a
-                      href="https://aistudio.google.com/app/apikey"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`text-sm underline block ${
-                        theme === 'dark' ? 'text-yellow-400 hover:text-yellow-300' : 'text-yellow-900 hover:text-yellow-800'
-                      }`}
-                    >
-                      Get a free Gemini API key →
-                    </a>
-                  </div>
-                )}
-                {isInvalidApiKeyError && (
-                  <p className={`text-sm mt-1 ${
-                    theme === 'dark' ? 'text-red-400' : 'text-red-600'
-                  }`}>
-                    Please check your <code>OPENAI_API_KEY</code> or <code>GEMINI_API_KEY</code> in <code>server/.env</code>.
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Role Selection */}
-            <div>
-              <label htmlFor="role" className={`block text-sm font-semibold mb-3 ${
-                theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-              }`}>
-                Target Role
-              </label>
-              <select
-                id="role"
-                name="role"
-                value={config.role}
-                onChange={handleChange}
-                className={`block w-full px-4 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 ${
-                  theme === 'dark'
-                    ? 'bg-gray-800/50 border-gray-700 text-white focus:border-purple-500 focus:ring-purple-500/20'
-                    : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20'
-                }`}
-              >
-                <option value="Frontend">Frontend Developer</option>
-                <option value="Backend">Backend Developer</option>
-                <option value="MERN">MERN Stack Developer</option>
-                <option value="Full Stack">Full Stack Developer</option>
-              </select>
-            </div>
-
-            {/* Difficulty Selection */}
-            <div>
-              <label htmlFor="difficulty" className={`block text-sm font-semibold mb-3 ${
-                theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-              }`}>
-                Difficulty Level
-              </label>
-              <select
-                id="difficulty"
-                name="difficulty"
-                value={config.difficulty}
-                onChange={handleChange}
-                className={`block w-full px-4 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 ${
-                  theme === 'dark'
-                    ? 'bg-gray-800/50 border-gray-700 text-white focus:border-purple-500 focus:ring-purple-500/20'
-                    : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20'
-                }`}
-              >
-                <option value="Beginner">Beginner</option>
-                <option value="Intermediate">Intermediate</option>
-                <option value="Advanced">Advanced</option>
-              </select>
-            </div>
-
-            {/* Interview Type */}
-            <div>
-              <label htmlFor="interviewType" className={`block text-sm font-semibold mb-3 ${
-                theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-              }`}>
-                Interview Type
-              </label>
-              <select
-                id="interviewType"
-                name="interviewType"
-                value={config.interviewType}
-                onChange={handleChange}
-                className={`block w-full px-4 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 ${
-                  theme === 'dark'
-                    ? 'bg-gray-800/50 border-gray-700 text-white focus:border-purple-500 focus:ring-purple-500/20'
-                    : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20'
-                }`}
-              >
-                <option value="Technical">Technical</option>
-                <option value="HR">HR / Behavioral</option>
-                <option value="Mixed">Mixed</option>
-              </select>
-            </div>
-
-            {/* Number of Questions */}
-            <div>
-              <label htmlFor="totalQuestions" className={`block text-sm font-semibold mb-3 ${
-                theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-              }`}>
-                Number of Questions
-              </label>
-              <input
-                type="number"
-                id="totalQuestions"
-                name="totalQuestions"
-                min="5"
-                max="10"
-                value={config.totalQuestions}
-                onChange={handleChange}
-                className={`block w-full px-4 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 ${
-                  theme === 'dark'
-                    ? 'bg-gray-800/50 border-gray-700 text-white focus:border-purple-500 focus:ring-purple-500/20'
-                    : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20'
-                }`}
-              />
-              <p className={`mt-2 text-sm ${
-                theme === 'dark' ? 'text-gray-400' : 'text-gray-500'
-              }`}>
-                Between 5 and 10 questions
-              </p>
-            </div>
-
-            {/* Info Box */}
-            <div className={`p-6 rounded-xl border-2 ${
-              theme === 'dark'
-                ? 'bg-blue-900/20 border-blue-700'
-                : 'bg-blue-50 border-blue-200'
-            }`}>
-              <div className="flex items-start">
-                <svg className={`w-6 h-6 mr-3 flex-shrink-0 mt-0.5 ${
-                  theme === 'dark' ? 'text-blue-400' : 'text-blue-600'
-                }`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <div>
-                  <p className={`font-semibold mb-1 ${
-                    theme === 'dark' ? 'text-blue-300' : 'text-blue-900'
-                  }`}>
-                    Important Note
-                  </p>
-                  <p className={`text-sm ${
-                    theme === 'dark' ? 'text-blue-200' : 'text-blue-800'
-                  }`}>
-                    The AI interviewer will ask contextual follow-up questions based on your answers.
-                    Be prepared to explain your responses in detail.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <button
-                type="submit"
-                disabled={loading}
-                className={`flex-1 px-6 py-4 rounded-xl font-semibold text-white shadow-premium hover-lift transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-                  theme === 'dark'
-                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700'
-                    : 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700'
-                }`}
-              >
-                {loading ? (
-                  <span className="flex items-center justify-center">
-                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Starting Interview...
-                  </span>
-                ) : (
-                  'Start Interview'
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/dashboard')}
-                className={`px-6 py-4 rounded-xl font-semibold border-2 transition-all hover-lift ${
-                  theme === 'dark'
-                    ? 'border-gray-700 text-gray-300 hover:bg-gray-800'
-                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
+          <fieldset className="min-w-0"><legend className="mb-3 text-sm font-bold">Interview format</legend><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{types.map((item) => <button type="button" key={item.value} onClick={() => setConfig((current) => ({ ...current, interviewType: item.value, totalQuestions: item.value === 'Coding' ? (current.interviewType === 'Coding' ? current.totalQuestions : 2) : item.value === 'System Design' ? (current.interviewType === 'System Design' ? current.totalQuestions : 1) : (['Coding', 'System Design'].includes(current.interviewType) ? 7 : current.totalQuestions) }))} className={`min-w-0 rounded-2xl border p-4 text-left transition ${config.interviewType === item.value ? 'border-[#8ea542] bg-[#c7f36b]/15 ring-2 ring-[#c7f36b]/25' : 'border-[var(--line)] hover:border-[var(--muted)]'}`}><span className="flex items-center justify-between gap-2 font-bold">{item.title}{config.interviewType === item.value && <FiCheck className="shrink-0 text-[#56731f]" />}</span><span className="mt-2 block text-xs leading-5 studio-muted">{item.detail}</span></button>)}</div></fieldset>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="block sm:col-span-2"><span className="mb-2 block text-sm font-bold">Personalize the opening question with a resume <span className="font-normal studio-muted">optional</span></span><select className="studio-input" value={config.resumeId} onChange={(e) => set('resumeId', e.target.value)} disabled={config.interviewType === 'Coding'}><option value="">No resume personalization</option>{resumes.map((resume) => <option key={resume.id} value={resume.id}>{resume.fileName}{resume.skills?.length ? ` · ${resume.skills.slice(0, 3).join(', ')}` : ' · no detected skills'}</option>)}</select><span className="mt-2 block text-xs studio-muted">Only detected skill names are used for the opening question. The resume text stays in your account database and is not sent to Groq.</span></label>
+            <label className="block"><span className="mb-2 flex items-center gap-2 text-sm font-bold"><FiBriefcase /> Company <span className="font-normal studio-muted">optional</span></span><input className="studio-input" value={config.targetCompany} maxLength={120} onChange={(e) => set('targetCompany', e.target.value)} placeholder="e.g. Acme Labs" /></label>
+            <label className="block"><span className="mb-2 flex items-center gap-2 text-sm font-bold"><FiTarget /> Focus area <span className="font-normal studio-muted">optional</span></span><input className="studio-input" value={config.focusArea} maxLength={200} onChange={(e) => set('focusArea', e.target.value)} placeholder="e.g. system design" /></label>
+            <label className="block sm:col-span-2"><span className="mb-2 block text-sm font-bold">Job description or extra context <span className="font-normal studio-muted">optional</span></span><textarea className="studio-input min-h-28 resize-y" value={config.jobDescription} maxLength={4000} onChange={(e) => set('jobDescription', e.target.value)} placeholder="Paste a few key responsibilities or skills to tailor the questions." /></label>
+            {selectedResume && jobSkills.length > 0 && <div className="sm:col-span-2 rounded-2xl border border-[var(--line)] bg-[var(--surface-raised)] p-4"><div className="text-sm font-bold">Resume and role keyword match</div><p className="mt-1 text-xs leading-5 studio-muted">Local comparison of known skill names only; this is not a hiring score. The pasted job text stays out of the AI prompt.</p><div className="mt-3 flex flex-wrap gap-2">{matchedSkills.map((skill) => <span className="studio-pill" key={`match-${skill}`}>In both · {skill}</span>)}{missingSkills.map((skill) => <span className="rounded-full border border-amber-300 px-2.5 py-1 text-xs font-bold text-amber-800 dark:border-amber-800 dark:text-amber-200" key={`gap-${skill}`}>Not detected · {skill}</span>)}</div></div>}
+          </div>
+          <div className="flex flex-col-reverse gap-3 border-t border-[var(--line)] pt-6 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs studio-muted">You can pause and return to this session later.</p><button className="studio-button studio-button-primary w-full sm:w-auto" disabled={loading || config.role.trim().length < 2}>{loading ? 'Preparing your interviewer…' : <>Start interview <FiChevronRight /></>}</button></div>
+        </form>
+      </section>
+      <aside className="studio-card overflow-hidden p-5 sm:p-6">
+        <div className="flex items-center justify-between"><span className="studio-eyebrow">Your setup</span><FiLayers className="studio-muted" /></div>
+        <div className="mt-5 rounded-2xl bg-[#1e2923] p-5 text-white dark:bg-[#253229]"><div className="text-xs font-bold uppercase tracking-[.14em] text-[#c7f36b]">Practice brief</div><div className="mt-5 break-words text-2xl font-black leading-tight">{config.role || 'Your role'}</div><div className="mt-2 break-words text-sm text-white/65">{config.targetCompany || 'Open practice'} · {config.difficulty}</div><div className="mt-6 flex items-center gap-2 text-sm text-white/75"><FiClock /> {config.totalQuestions} {config.interviewType === 'Coding' ? (config.totalQuestions === 1 ? 'challenge' : 'challenges') : config.interviewType === 'System Design' ? (config.totalQuestions === 1 ? 'design prompt' : 'design prompts') : 'questions'}</div></div>
+        <div className="mt-5 space-y-4 text-sm"><p className="flex gap-3"><span className="mt-0.5 text-[#6d8c2d]">01</span><span><b>One question at a time</b><span className="mt-1 block studio-muted">Think out loud and build a clear answer.</span></span></p><p className="flex gap-3"><span className="mt-0.5 text-[#6d8c2d]">02</span><span><b>{config.interviewType === 'Coding' ? 'Practice in the workspace' : config.interviewType === 'System Design' ? 'Think in layers' : 'Useful follow-ups'}</b><span className="mt-1 block studio-muted">{config.interviewType === 'Coding' ? 'Run public examples, reveal progressive hints, and explain your trade-offs.' : config.interviewType === 'System Design' ? 'Start with requirements, then explain components, data flow, scale and failure cases.' : 'The next prompt responds to what you say.'}</span></span></p><p className="flex gap-3"><span className="mt-0.5 text-[#6d8c2d]">03</span><span><b>Clear feedback</b><span className="mt-1 block studio-muted">Finish with strengths, specific gaps and a one-click path to practice them.</span></span></p></div>
+      </aside>
     </div>
-  );
-};
-
-export default NewInterview;
+  </main>;
+}

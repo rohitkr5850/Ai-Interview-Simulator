@@ -1,20 +1,12 @@
-import { useTheme } from '../context/ThemeContext.jsx';
 import Navbar from './Navbar.jsx';
 import Footer from './Footer.jsx';
 
-const Layout = ({ children }) => {
-  const { theme } = useTheme();
-
-  return (
-    <div className={`min-h-screen flex flex-col transition-colors ${
-      theme === 'dark' ? 'bg-gray-900' : 'bg-gray-50'
-    }`}>
-      <Navbar />
-      <main className="flex-1 w-full">{children}</main>
-      <Footer />
-    </div>
-  );
-};
+const Layout = ({ children }) => (
+  <div className="app-shell flex min-h-screen flex-col bg-[var(--canvas)] text-[var(--ink)]">
+    <Navbar />
+    <div className="studio-main w-full min-w-0 flex-1">{children}</div>
+    <Footer />
+  </div>
+);
 
 export default Layout;
-

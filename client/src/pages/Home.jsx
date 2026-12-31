@@ -1,204 +1,102 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
-import { useTheme } from '../context/ThemeContext.jsx';
+import { FiArrowDownRight, FiArrowUpRight, FiCheck, FiClock, FiMessageSquare, FiMic, FiTarget, FiZap } from 'react-icons/fi';
+import { useAuth } from '../hooks/useAuth.js';
+
+const steps = [
+  { number: '01', title: 'Set the scene', body: 'Pick the role, level, and interview style you want to rehearse.' },
+  { number: '02', title: 'Think out loud', body: 'Answer one question at a time. Follow-ups adapt to what you say.' },
+  { number: '03', title: 'Leave with a plan', body: 'Get a scorecard that turns the session into your next practice move.' },
+];
 
 const Home = () => {
   const { isAuthenticated } = useAuth();
-  const { theme } = useTheme();
+  const destination = isAuthenticated ? '/dashboard' : '/register';
+  const actionLabel = isAuthenticated ? 'Open your studio' : 'Start practicing';
 
   return (
-    <div className={`min-h-screen relative overflow-hidden ${
-      theme === 'dark' 
-        ? 'bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900' 
-        : 'bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50'
-    }`}>
-      {/* Animated background elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className={`absolute top-20 left-10 w-72 h-72 rounded-full blur-3xl opacity-20 animate-float ${
-          theme === 'dark' ? 'bg-purple-500' : 'bg-blue-400'
-        }`}></div>
-        <div className={`absolute bottom-20 right-10 w-96 h-96 rounded-full blur-3xl opacity-20 animate-float ${
-          theme === 'dark' ? 'bg-pink-500' : 'bg-purple-400'
-        }`} style={{ animationDelay: '2s' }}></div>
-        <div className={`absolute top-1/2 left-1/2 w-64 h-64 rounded-full blur-3xl opacity-10 animate-float ${
-          theme === 'dark' ? 'bg-indigo-500' : 'bg-indigo-300'
-        }`} style={{ animationDelay: '4s' }}></div>
-      </div>
-
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-32">
-        <div className="text-center">
-          {/* Logo/Brand */}
-          <div className="mb-8 flex justify-center">
-            <div className={`w-20 h-20 rounded-2xl flex items-center justify-center shadow-premium-colored animate-pulse-glow ${
-              theme === 'dark'
-                ? 'bg-gradient-to-br from-blue-600 to-purple-600'
-                : 'bg-gradient-to-br from-blue-500 to-purple-500'
-            }`}>
-              <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-              </svg>
+    <div className="studio-page-enter">
+      <section className="relative overflow-hidden border-b border-[var(--line)]">
+        <div className="absolute inset-0 soft-grid opacity-40" aria-hidden="true" />
+        <div className="studio-container relative grid grid-cols-1 gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)] lg:items-center lg:gap-16 lg:py-24">
+          <div className="max-w-[620px] min-w-0">
+            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[11px] font-extrabold uppercase tracking-[.13em] text-[var(--muted)]">
+              <span className="h-2 w-2 rounded-full bg-[#8fbc3e]" /> A practice space for your next move
+            </div>
+            <h1 className="max-w-[680px] min-w-0 break-words text-[clamp(2.5rem,7.8vw,6rem)] font-black leading-[.98] tracking-[-.075em]">
+              Be ready for the <span className="hero-highlight">real thing</span>.
+            </h1>
+            <p className="mt-7 max-w-[530px] text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
+              Rehearse the hard questions in a calm, private room. Get thoughtful follow-ups and useful feedback after every round.
+            </p>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <Link to={destination} className="studio-button studio-button-primary min-h-[52px] px-6">{actionLabel}<FiArrowUpRight size={17} /></Link>
+              <a href="#how-it-works" className="studio-button studio-button-quiet min-h-[52px] px-6">See how it works<FiArrowDownRight size={16} /></a>
+            </div>
+            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-bold text-[var(--muted)]">
+              <span className="inline-flex items-center gap-2"><FiClock size={15} /> 10–20 min rounds</span>
+              <span className="inline-flex items-center gap-2"><FiMessageSquare size={15} /> Adaptive follow-ups</span>
+              <span className="inline-flex items-center gap-2"><FiMic size={15} /> Voice or text</span>
             </div>
           </div>
 
-          {/* Main Heading */}
-          <h1 className={`text-6xl lg:text-7xl font-extrabold mb-4 ${
-            theme === 'dark'
-              ? 'bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400'
-              : 'bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600'
-          } bg-clip-text text-transparent animate-gradient`}>
-            AI Interview Simulator
-          </h1>
-          
-          {/* Subtitle */}
-          <p className={`text-lg lg:text-xl mb-6 max-w-2xl mx-auto font-medium ${
-            theme === 'dark' ? 'text-gray-400' : 'text-gray-500'
-          }`}>
-            Practice Makes Perfect
-          </p>
-          
-          {/* Description */}
-          <p className={`text-xl lg:text-2xl mb-12 max-w-3xl mx-auto leading-relaxed ${
-            theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-          }`}>
-            Master your interview skills with AI-powered practice sessions. 
-            Get <span className={`font-semibold ${
-              theme === 'dark'
-                ? 'text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400'
-                : 'text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600'
-            }`}>real-time feedback</span> and 
-            track your progress over time.
-          </p>
-
-          {/* CTA Buttons */}
-          {isAuthenticated ? (
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
-              <Link
-                to="/dashboard"
-                className={`group relative px-8 py-4 rounded-xl text-lg font-semibold text-white shadow-premium hover-lift overflow-hidden ${
-                  theme === 'dark'
-                    ? 'bg-gradient-to-r from-blue-600 to-purple-600'
-                    : 'bg-gradient-to-r from-blue-600 to-purple-600'
-                }`}
-              >
-                <span className="relative z-10">Go to Dashboard</span>
-                <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              </Link>
-              <Link
-                to="/interviews/new"
-                className={`px-8 py-4 rounded-xl text-lg font-semibold border-2 transition-all hover-lift ${
-                  theme === 'dark'
-                    ? 'border-purple-500 text-purple-400 hover:bg-purple-500/10'
-                    : 'border-blue-600 text-blue-600 hover:bg-blue-50'
-                }`}
-              >
-                Start Interview
-              </Link>
-            </div>
-          ) : (
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
-              <Link
-                to="/register"
-                className={`group relative px-8 py-4 rounded-xl text-lg font-semibold text-white shadow-premium hover-lift overflow-hidden ${
-                  theme === 'dark'
-                    ? 'bg-gradient-to-r from-blue-600 to-purple-600'
-                    : 'bg-gradient-to-r from-blue-600 to-purple-600'
-                }`}
-              >
-                <span className="relative z-10">Get Started Free</span>
-                <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              </Link>
-              <Link
-                to="/login"
-                className={`px-8 py-4 rounded-xl text-lg font-semibold border-2 transition-all hover-lift ${
-                  theme === 'dark'
-                    ? 'border-purple-500 text-purple-400 hover:bg-purple-500/10'
-                    : 'border-blue-600 text-blue-600 hover:bg-blue-50'
-                }`}
-              >
-                Sign In
-              </Link>
-            </div>
-          )}
-
-          {/* Features Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-20">
-            <div className={`group relative p-8 rounded-2xl transition-all hover-lift ${
-              theme === 'dark' ? 'card-premium-dark' : 'card-premium'
-            }`}>
-              <div className={`w-16 h-16 rounded-xl flex items-center justify-center mb-6 ${
-                theme === 'dark'
-                  ? 'bg-gradient-to-br from-blue-600 to-purple-600'
-                  : 'bg-gradient-to-br from-blue-500 to-purple-500'
-              }`}>
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                </svg>
+          <div className="relative mx-auto min-w-0 w-full max-w-[520px] lg:mr-0">
+            <div className="absolute -right-5 -top-6 h-32 w-32 rounded-full bg-[#d9efaa] blur-3xl dark:bg-[#8da948]/20" aria-hidden="true" />
+            <div className="studio-card relative overflow-hidden p-4 shadow-[0_30px_90px_-50px_rgba(22,35,26,.42)] sm:p-6">
+              <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[#e9f1d8] text-[#52732d] dark:bg-[#314327] dark:text-[#c7f36b]"><FiTarget size={19} /></div>
+                  <div className="min-w-0"><p className="text-sm font-extrabold">Practice room</p><p className="mt-0.5 break-words text-[11px] text-[var(--muted)]">Full-stack engineer · Intermediate</p></div>
+                </div>
+                <span className="studio-pill border-[#dce8c9] text-[#65823d] dark:border-[#465c31] dark:text-[#c7f36b]"><span className="h-1.5 w-1.5 rounded-full bg-[#94c84c]" /> LIVE</span>
               </div>
-              <h3 className={`text-2xl font-bold mb-3 ${
-                theme === 'dark' ? 'text-white' : 'text-gray-900'
-              }`}>
-                AI-Powered Interviews
-              </h3>
-              <p className={`leading-relaxed ${
-                theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-              }`}>
-                Experience realistic interviews with AI that asks contextual follow-up questions
-                and evaluates your responses like a senior interviewer.
-              </p>
-            </div>
-
-            <div className={`group relative p-8 rounded-2xl transition-all hover-lift ${
-              theme === 'dark' ? 'card-premium-dark' : 'card-premium'
-            }`}>
-              <div className={`w-16 h-16 rounded-xl flex items-center justify-center mb-6 ${
-                theme === 'dark'
-                  ? 'bg-gradient-to-br from-green-600 to-emerald-600'
-                  : 'bg-gradient-to-br from-green-500 to-emerald-500'
-              }`}>
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
+              <div className="py-8 sm:px-3">
+                <p className="studio-eyebrow">Question 03 <span className="mx-1 text-[#9aa59c]">/</span> 07</p>
+                <h2 className="mt-3 text-[clamp(1.45rem,3vw,2rem)] font-extrabold leading-tight tracking-[-.04em]">Tell me about a technical decision you changed your mind about.</h2>
+                <p className="mt-3 text-sm leading-6 text-[var(--muted)]">Walk me through what you learned and how it changed your approach.</p>
+                <div className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--canvas)] p-4">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-[var(--muted)]"><span>Your response</span><span>01:24</span></div>
+                  <div className="mt-4 flex h-9 items-center gap-1.5" aria-hidden="true">
+                    {[18, 30, 23, 40, 28, 50, 34, 24, 42, 31, 53, 35, 22, 38, 27, 44, 30, 19, 40, 25, 35, 23, 48, 29, 19, 34, 24, 42].map((height, index) => <span key={index} className={`w-1 flex-1 rounded-full ${index < 17 ? 'bg-[#89a84a]' : 'bg-[var(--line)]'}`} style={{ height: `${height}px` }} />)}
+                  </div>
+                  <div className="mt-4 flex items-center justify-between gap-3">
+                    <span className="text-xs font-semibold text-[var(--muted)]">Mic ready · or type your answer</span>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1b2821] text-white dark:bg-[#c7f36b] dark:text-[#1b2821]"><FiArrowUpRight size={17} /></span>
+                  </div>
+                </div>
               </div>
-              <h3 className={`text-2xl font-bold mb-3 ${
-                theme === 'dark' ? 'text-white' : 'text-gray-900'
-              }`}>
-                Track Progress
-              </h3>
-              <p className={`leading-relaxed ${
-                theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-              }`}>
-                Monitor your performance over time with detailed analytics, score trends, and
-                personalized improvement suggestions.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-[var(--line)] pt-4 text-[11px] font-bold text-[var(--muted)]"><span>One question at a time</span><span className="inline-flex items-center gap-1.5"><FiZap size={13} className="text-[#89a84a]" /> Built to get better with you</span></div>
             </div>
-
-            <div className={`group relative p-8 rounded-2xl transition-all hover-lift ${
-              theme === 'dark' ? 'card-premium-dark' : 'card-premium'
-            }`}>
-              <div className={`w-16 h-16 rounded-xl flex items-center justify-center mb-6 ${
-                theme === 'dark'
-                  ? 'bg-gradient-to-br from-pink-600 to-rose-600'
-                  : 'bg-gradient-to-br from-pink-500 to-rose-500'
-              }`}>
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
-                </svg>
-              </div>
-              <h3 className={`text-2xl font-bold mb-3 ${
-                theme === 'dark' ? 'text-white' : 'text-gray-900'
-              }`}>
-                Voice & Text
-              </h3>
-              <p className={`leading-relaxed ${
-                theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-              }`}>
-                Answer questions using voice recognition or text input. Practice speaking your
-                answers just like in real interviews.
-              </p>
+            <div className="studio-card absolute -bottom-7 -left-4 hidden items-center gap-3 px-4 py-3 shadow-xl sm:flex">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eaf3d7] text-[#4f6b2c] dark:bg-[#334524] dark:text-[#c7f36b]"><FiCheck size={17} /></span>
+              <span><b className="block text-xs">A clear next step</b><small className="mt-1 block text-[10px] text-[var(--muted)]">Feedback you can actually use</small></span>
             </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      <section id="how-it-works" className="studio-container py-16 sm:py-24">
+        <div className="mb-10 grid gap-5 sm:grid-cols-[1fr_.75fr] sm:items-end">
+          <div><p className="studio-eyebrow">A small loop. Real progress.</p><h2 className="mt-3 max-w-xl text-3xl font-black tracking-[-.055em] sm:text-5xl">Good interviews come from good reps.</h2></div>
+          <p className="max-w-md text-sm leading-6 text-[var(--muted)] sm:justify-self-end">Practice in private, learn from each answer, and walk into the next conversation with more clarity.</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {steps.map((step) => <article key={step.number} className="studio-card group p-6 transition hover:-translate-y-1 sm:p-7">
+            <p className="text-xs font-black tracking-[.16em] text-[#7b963e]">{step.number}</p>
+            <h3 className="mt-8 text-xl font-extrabold tracking-[-.035em]">{step.title}</h3>
+            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{step.body}</p>
+          </article>)}
+        </div>
+      </section>
+
+      <section className="studio-container pb-16 sm:pb-24">
+        <div className="relative overflow-hidden rounded-[28px] bg-[#17231b] px-6 py-10 text-white sm:px-10 sm:py-14">
+          <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full border-[38px] border-[#c7f36b]/10" aria-hidden="true" />
+          <div className="relative flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
+            <div><p className="text-[11px] font-extrabold uppercase tracking-[.16em] text-[#c7f36b]">Your next round starts here</p><h2 className="mt-3 max-w-xl text-3xl font-black tracking-[-.05em] sm:text-4xl">Turn “I hope I’m ready” into “I’ve done this before.”</h2></div>
+            <Link to={destination} className="studio-button studio-button-primary shrink-0">{actionLabel}<FiArrowUpRight size={17} /></Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };

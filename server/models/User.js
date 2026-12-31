@@ -1,63 +1,56 @@
-import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
+import { DataTypes } from 'sequelize';
+import { sequelize } from '../config/database.js';
 
-const userSchema = new mongoose.Schema({
+const User = sequelize.define('User', {
+  id: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    primaryKey: true,
+    autoIncrement: true,
+  },
   name: {
-    type: String,
-    required: [true, 'Please provide a name'],
-    trim: true,
+    type: DataTypes.STRING(80),
+    allowNull: false,
+    validate: { notEmpty: true, len: [2, 80] },
   },
   email: {
-    type: String,
-    required: [true, 'Please provide an email'],
+    type: DataTypes.STRING(320),
+    allowNull: false,
     unique: true,
-    lowercase: true,
-    trim: true,
+    set(value) {
+      this.setDataValue('email', value?.trim().toLowerCase());
+    },
   },
   password: {
-    type: String,
-    required: function() {
-      return !this.googleId;
-    },
-    minlength: [6, 'Password must be at least 6 characters'],
-    select: false,
+    type: DataTypes.STRING(255),
+    allowNull: true,
   },
   googleId: {
-    type: String,
-    sparse: true,
+    type: DataTypes.STRING(255),
+    allowNull: true,
     unique: true,
+    field: 'google_id',
   },
   role: {
-    type: String,
-    enum: ['Frontend', 'Backend', 'MERN', 'Full Stack'],
-    default: 'MERN',
+    type: DataTypes.STRING(80),
+    allowNull: false,
+    defaultValue: 'MERN',
   },
   experienceLevel: {
-    type: String,
-    enum: ['Beginner', 'Intermediate', 'Advanced'],
-    default: 'Beginner',
+    type: DataTypes.STRING(30),
+    allowNull: false,
+    defaultValue: 'Beginner',
+    field: 'experience_level',
   },
-  interviewHistory: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'InterviewSession',
-  }],
-  createdAt: {
-    type: Date,
-    default: Date.now,
+  interviewCount: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    allowNull: false,
+    defaultValue: 0,
+    field: 'interview_count',
   },
+}, {
+  tableName: 'users',
+  timestamps: true,
+  underscored: true,
 });
 
-// Hash password before saving
-userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
-  this.password = await bcrypt.hash(this.password, 12);
-  next();
-});
-
-// Compare password method
-userSchema.methods.comparePassword = async function(candidatePassword) {
-  return await bcrypt.compare(candidatePassword, this.password);
-};
-
-export default mongoose.model('User', userSchema);
-
+export default User;

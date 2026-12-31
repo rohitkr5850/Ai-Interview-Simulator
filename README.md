@@ -1,265 +1,131 @@
-# AI Interview Simulator
+# Interview Studio
 
-A production-ready, full-stack AI-powered interview simulation platform built with the MERN stack. Practice technical and HR interviews with AI that behaves like a real senior interviewer.
+An AI powered interview practice workspace. Build a role specific mock interview, answer by typing or voice, receive a structured scorecard, and track progress across sessions.
 
-## 🚀 Features
+## What’s inside
 
-- **AI-Powered Interviews**: Contextual follow-up questions based on your answers
-- **Multiple Interview Types**: Technical, HR, or Mixed interviews
-- **Role-Based Questions**: Frontend, Backend, MERN, or Full Stack
-- **Difficulty Levels**: Beginner, Intermediate, Advanced
-- **Voice & Text Input**: Answer using speech-to-text or typing
-- **Comprehensive Feedback**: Detailed evaluation with scores, strengths, weaknesses, and suggestions
-- **Analytics Dashboard**: Track progress over time with charts and insights
-- **JWT Authentication**: Secure user authentication
-- **Interview History**: View all past interviews with scores
+- Adaptive interview rounds: technical, behavioural, mixed, DSA coding, and system design at three experience levels
+- Custom role, company, focus area, and job description context
+- Voice dictation through the browser Speech Recognition API, with a text answer fallback
+- DSA workspace with a JavaScript editor, line numbers, keyboard indentation, public sample tests in a network-blocked Web Worker, and progressive hints
+- System-design canvas for requirements, components/data flow, data/interfaces, and scale/failure trade-offs
+- Question-level scorecards, coding rubrics, recurring weak-skill insights, practice streaks, and one-click targeted rerounds
+- Saved sessions with resume support, per question progress, and final feedback
+- Personal insights for scores, roles, and completed rounds
+- JWT authentication, optional Google sign in, request validation, rate limits, and security headers
+- MySQL persistence through Sequelize; MySQL compatible TiDB is supported with TLS
+- Optional one time import of the old MongoDB users and interview history
 
-## 🛠️ Tech Stack
+## Stack
 
-### Frontend
-- React 19 + Vite
-- Tailwind CSS
-- Recharts for analytics
-- React Router
-- Axios
-- Web Speech API
+- Client: React 19, Vite, Tailwind CSS, React Router
+- API: Node.js 24.24+, Express, Sequelize 6, MySQL 8+ or TiDB
+- AI: Groq when `GROQ_API_KEY` is present; a local prompt and transparent fallback works without an AI key. Coding sample cases run in the browser and are not hidden-test verification.
 
-### Backend
-- Node.js + Express.js
-- MongoDB + Mongoose
-- JWT Authentication
-- OpenAI API (GPT-4)
-- Express Validator
+## Run locally
 
-## 📋 Prerequisites
+1. Install Node.js 24.24 or newer and MySQL. Create an empty database:
 
-- Node.js (v18 or higher)
-- MongoDB (local or MongoDB Atlas)
-- Groq API Key (Free - Recommended) or Gemini API Key (Free) or OpenAI API Key (Paid)
-
-## 🔧 Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd AI-Interview-Simulator
+   ```sql
+   CREATE DATABASE ai_interview_simulator CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
 
-2. **Install dependencies**
+2. Install dependencies:
+
    ```bash
    npm run install-all
    ```
 
-3. **Set up environment variables**
+3. Copy `server/.env.example` to `server/.env` and set a long random `JWT_SECRET`. Set MySQL credentials. Copy `client/.env.example` to `client/.env`.
 
-   **Backend** (`server/.env`):
-   ```env
-   PORT=5000
-   NODE_ENV=development
-   MONGODB_URI=mongodb://localhost:27017/ai-interview-simulator
-   JWT_SECRET=your-super-secret-jwt-key-change-in-production
-   
-   # AI Provider Configuration (Choose one)
-   # Option 1: Google Gemini (FREE - Recommended for development)
-   AI_PROVIDER=gemini
-   GEMINI_API_KEY=your-gemini-api-key
-   
-   # Option 2: OpenAI (Paid)
-   # AI_PROVIDER=openai
-   # OPENAI_API_KEY=your-openai-api-key
-   
-   # Option 3: Mock Mode (No API needed - for testing)
-   # AI_PROVIDER=mock
-   
-   FRONTEND_URL=http://localhost:5173
-   ```
+4. Create or upgrade the MySQL tables, then start the app:
 
-   **Frontend** (`client/.env`):
-   ```env
-   VITE_API_URL=http://localhost:5000/api
-   ```
-
-   > 💡 **Get Free Gemini API Key**: Visit https://aistudio.google.com/app/apikey
-   > See [GEMINI_SETUP.md](./GEMINI_SETUP.md) for detailed setup instructions.
-
-4. **Start MongoDB**
    ```bash
-   # If using local MongoDB
-   mongod
-   ```
-
-5. **Run the application**
-   ```bash
-   # Development mode (runs both frontend and backend)
+   npm run db:migrate
    npm run dev
    ```
 
-   Or run separately:
-   ```bash
-   # Backend only
-   npm run server
+Client: `http://localhost:5173`  ·  API health: `http://localhost:5002/api/health`
 
-   # Frontend only
-   npm run client
-   ```
+## Move existing MongoDB data
 
-## 📁 Project Structure
+The running API does not use MongoDB. If the old app has user accounts or interview sessions you need to keep, first point the MySQL environment variables at a **new, empty** MySQL database and run `npm run db:migrate`. Then set the old source URI and run:
 
-```
-AI-Interview-Simulator/
-├── server/
-│   ├── config/          # Database configuration
-│   ├── controllers/     # Route controllers
-│   ├── middleware/      # Auth, error handling
-│   ├── models/          # MongoDB schemas
-│   ├── routes/          # API routes
-│   ├── services/        # AI service, business logic
-│   ├── utils/           # Helper functions
-│   └── index.js         # Server entry point
-├── client/
-│   ├── src/
-│   │   ├── components/  # Reusable components
-│   │   ├── pages/       # Page components
-│   │   ├── context/     # React context (Auth)
-│   │   ├── hooks/       # Custom hooks
-│   │   ├── services/    # API services
-│   │   ├── utils/       # Helper functions
-│   │   └── App.jsx       # Main app component
-│   └── ...
-└── README.md
+```bash
+MONGODB_URI='mongodb+srv://…' npm run db:import-mongodb
 ```
 
-## 🎯 API Endpoints
+The importer only reads MongoDB. It refuses to import if either MySQL target table already contains rows, imports account password hashes without exposing them, remaps Mongo user IDs to MySQL IDs, and links the old sessions. It defaults to the Mongoose collections `users` and `interviewsessions`; set `MONGO_USERS_COLLECTION`, `MONGO_SESSIONS_COLLECTION`, or `MONGODB_DATABASE` if the old database uses different names. Keep the URI private and unset it after the import.
 
-### Authentication
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login user
-- `GET /api/auth/me` - Get current user
-- `PUT /api/auth/profile` - Update user profile
+## Environment variables
 
-### Interviews
-- `POST /api/interviews/start` - Start new interview
-- `POST /api/interviews/:sessionId/answer` - Submit answer
-- `GET /api/interviews/:sessionId` - Get interview session
-- `GET /api/interviews` - Get interview history
-- `GET /api/interviews/analytics/overview` - Get analytics
+### Server (`server/.env`)
 
-## 🤖 AI Interview Engine
+| Variable | Required | Meaning |
+| --- | --- | --- |
+| `PORT` | No | API port, defaults to `5002` |
+| `NODE_ENV` | No | Set to `production` in deployment |
+| `JWT_SECRET` | Yes | At least 32 characters; keep private |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Yes, unless using a URL | MySQL connection settings |
+| `DATABASE_URL` or `MYSQL_URL` | Alternative | Full MySQL connection URL |
+| `DB_SSL` | No | Set `true` when the MySQL provider requires TLS; TiDB Cloud is detected automatically |
+| `FRONTEND_URL` | Yes in deployment | Allowed frontend origin, or comma separated origins |
+| `GROQ_API_KEY` | No | Enables tailored AI generated questions and evaluation |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Enables Google sign in |
+| `GOOGLE_CALLBACK_URL` | No | Defaults to `http://localhost:5002/api/auth/google/callback` |
 
-The AI interview engine uses GPT-4 with carefully crafted prompts to:
-- Ask role-appropriate questions
-- Maintain conversation context
-- Ask intelligent follow-up questions
-- Evaluate answers comprehensively
-- Provide structured feedback
+### Client (`client/.env`)
 
-### Prompt Engineering
+| Variable | Meaning |
+| --- | --- |
+| `VITE_API_URL` | API base URL including `/api`; defaults to `http://localhost:5002/api` |
 
-The system prompts are designed to make the AI behave like a senior interviewer:
-- Asks one question at a time
-- Probes deeper when answers are shallow
-- Acknowledges strong answers
-- Maintains professional tone
-- Evaluates strictly but fairly
+## Database commands
 
-## 📊 Database Schemas
+```bash
+npm run db:migrate
+npm --prefix server run db:migrate:undo
+```
 
-### User
-- name, email, password
-- role, experienceLevel
-- interviewHistory (array of ObjectIds)
-- createdAt
+Migrations are stored in `server/db/migrations`. Do not use `sequelize.sync({ alter: true })` in production; make schema changes with a new migration.
 
-### InterviewSession
-- userId, role, difficulty, interviewType
-- questions, answers
-- aiFeedback (score, strengths, weaknesses, etc.)
-- conversationHistory
-- status, createdAt, completedAt
+## API routes
 
-## 🚢 Deployment
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | API and MySQL readiness |
+| `POST` | `/api/auth/register` | Create an account |
+| `POST` | `/api/auth/login` | Sign in |
+| `GET` | `/api/auth/me` | Current profile |
+| `PUT` | `/api/auth/profile` | Update practice profile |
+| `POST` | `/api/interviews/start` | Start a configured session |
+| `POST` | `/api/interviews/:sessionId/answer` | Save a text answer or a coding solution and get the next prompt |
+| `POST` | `/api/interviews/:sessionId/hint` | Reveal the next coding hint for the current challenge |
+| `GET` | `/api/interviews/analytics/overview` | Personal insights |
+| `GET` | `/api/interviews` | Recent sessions |
+| `GET` | `/api/interviews/:sessionId` | Load or resume a session |
 
-### Backend (Render/Railway)
-1. Set environment variables
-2. Deploy Node.js service
-3. Update `FRONTEND_URL` in backend `.env`
+Private routes use `Authorization: Bearer <token>`.
 
-### Frontend (Vercel/Netlify)
-1. Set `VITE_API_URL` to your backend URL
-2. Build: `npm run build`
-3. Deploy the `dist` folder
+## Deployment notes
 
-### MongoDB
-- Use MongoDB Atlas for production
-- Update `MONGODB_URI` in backend `.env`
+- Run `npm run db:migrate` as the backend release or pre-start command before starting `npm start`.
+- Backend root directory: `server`; start command: `npm start` (or from repository root `npm --prefix server start`).
+- Frontend root directory: `client`; build command: `npm run build`; output directory: `dist`.
+- Set `VITE_API_URL` to the deployed API `/api` URL and set backend `FRONTEND_URL` to the deployed frontend origin.
+- Add MySQL credentials, a 32+ character `JWT_SECRET`, and optional AI / Google credentials to the backend environment, never to the client.
 
-## 🔒 Security Features
+## Project layout
 
-- JWT token-based authentication
-- Password hashing with bcrypt
-- Protected API routes
-- Input validation
-- CORS configuration
-- Environment variable protection
-
-## 📝 Usage
-
-1. **Register/Login**: Create an account or sign in
-2. **Configure Profile**: Set your target role and experience level
-3. **Start Interview**: Choose role, difficulty, and interview type
-4. **Answer Questions**: Use text or voice input
-5. **Get Feedback**: View detailed evaluation after completion
-6. **Track Progress**: Monitor performance in Analytics
-
-## 🎨 Features in Detail
-
-### Interview Flow
-1. User selects interview configuration
-2. AI generates first question
-3. User submits answer (text or voice)
-4. AI generates contextual follow-up
-5. Process repeats for set number of questions
-6. AI evaluates entire interview
-7. User receives comprehensive feedback
-
-### Analytics
-- Total interviews completed
-- Average score
-- Score distribution (pie chart)
-- Progress over time (line chart)
-- Interviews by role (bar chart)
-- Interviews by difficulty (bar chart)
-
-## 🐛 Troubleshooting
-
-**MongoDB Connection Error**
-- Ensure MongoDB is running
-- Check `MONGODB_URI` in `.env`
-
-**OpenAI API Error**
-- Verify `OPENAI_API_KEY` is set correctly
-- Check API quota/limits
-
-**CORS Issues**
-- Ensure `FRONTEND_URL` matches your frontend URL
-- Check backend CORS configuration
-
-## 📄 License
-
-ISC
-
-## 👨‍💻 Development
-
-Built with production-grade practices:
-- Clean architecture
-- Modular code structure
-- Error handling
-- Input validation
-- Responsive design
-- Loading states
-- Error states
-
----
-
-**Note**: This is a production-ready application. Ensure you have proper API keys and database setup before deployment.
-
+```text
+client/src/components  shared navigation and layout
+client/src/pages       public, practice, history, profile, and insight screens
+client/src/services    browser API clients
+client/src/hooks       voice dictation
+server/config          MySQL and Passport configuration
+server/controllers     auth and interview flows
+server/models          Sequelize models and associations
+server/db/migrations   versioned SQL schema changes
+server/scripts         one time legacy MongoDB import
+server/services        AI provider and fallback logic
+```

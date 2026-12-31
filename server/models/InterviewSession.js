@@ -1,84 +1,107 @@
-import mongoose from 'mongoose';
+import { DataTypes } from 'sequelize';
+import { sequelize } from '../config/database.js';
 
-const interviewSessionSchema = new mongoose.Schema({
+const InterviewSession = sequelize.define('InterviewSession', {
+  id: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    primaryKey: true,
+    autoIncrement: true,
+  },
   userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true,
+    type: DataTypes.INTEGER.UNSIGNED,
+    allowNull: false,
+    field: 'user_id',
   },
   role: {
-    type: String,
-    required: true,
-    enum: ['Frontend', 'Backend', 'MERN', 'Full Stack'],
+    type: DataTypes.STRING(100),
+    allowNull: false,
   },
   difficulty: {
-    type: String,
-    required: true,
-    enum: ['Beginner', 'Intermediate', 'Advanced'],
+    type: DataTypes.STRING(30),
+    allowNull: false,
   },
   interviewType: {
-    type: String,
-    required: true,
-    enum: ['Technical', 'HR', 'Mixed'],
+    type: DataTypes.STRING(30),
+    allowNull: false,
+    field: 'interview_type',
   },
-  questions: [{
-    question: String,
-    questionNumber: Number,
-    askedAt: Date,
-    context: String, // Previous conversation context
-  }],
-  answers: [{
-    answer: String,
-    questionNumber: Number,
-    submittedAt: Date,
-    timeSpent: Number, // in seconds
-    isVoiceAnswer: Boolean,
-  }],
-  aiFeedback: {
-    overallScore: {
-      type: Number,
-      min: 0,
-      max: 100,
-    },
-    strengths: [String],
-    weaknesses: [String],
-    missedTopics: [String],
-    suggestions: [String],
-    roleSpecificFeedback: String,
-    detailedEvaluation: String,
+  targetCompany: {
+    type: DataTypes.STRING(120),
+    allowNull: true,
+    field: 'target_company',
   },
-  score: {
-    type: Number,
-    min: 0,
-    max: 100,
-    default: 0,
+  jobDescription: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+    field: 'job_description',
   },
-  status: {
-    type: String,
-    enum: ['in-progress', 'completed', 'abandoned'],
-    default: 'in-progress',
-  },
-  currentQuestionNumber: {
-    type: Number,
-    default: 0,
+  focusArea: {
+    type: DataTypes.STRING(200),
+    allowNull: true,
+    field: 'focus_area',
   },
   totalQuestions: {
-    type: Number,
-    default: 7,
+    type: DataTypes.TINYINT.UNSIGNED,
+    allowNull: false,
+    defaultValue: 7,
+    field: 'total_questions',
   },
-  conversationHistory: [{
-    role: String, // 'assistant' or 'user'
-    content: String,
-    timestamp: Date,
-  }],
-  createdAt: {
-    type: Date,
-    default: Date.now,
+  currentQuestionNumber: {
+    type: DataTypes.TINYINT.UNSIGNED,
+    allowNull: false,
+    defaultValue: 0,
+    field: 'current_question_number',
+  },
+  questions: {
+    type: DataTypes.JSON,
+    allowNull: false,
+    defaultValue: [],
+  },
+  answers: {
+    type: DataTypes.JSON,
+    allowNull: false,
+    defaultValue: [],
+  },
+  conversationHistory: {
+    type: DataTypes.JSON,
+    allowNull: false,
+    defaultValue: [],
+    field: 'conversation_history',
+  },
+  topicLedger: {
+    type: DataTypes.JSON,
+    allowNull: true,
+    defaultValue: [],
+    field: 'topic_ledger',
+  },
+  aiFeedback: {
+    type: DataTypes.JSON,
+    allowNull: true,
+    field: 'ai_feedback',
+  },
+  score: {
+    type: DataTypes.TINYINT.UNSIGNED,
+    allowNull: false,
+    defaultValue: 0,
+  },
+  status: {
+    type: DataTypes.ENUM('in-progress', 'completed', 'abandoned'),
+    allowNull: false,
+    defaultValue: 'in-progress',
   },
   completedAt: {
-    type: Date,
+    type: DataTypes.DATE,
+    allowNull: true,
+    field: 'completed_at',
   },
+}, {
+  tableName: 'interview_sessions',
+  timestamps: true,
+  underscored: true,
+  indexes: [
+    { fields: ['user_id', 'created_at'] },
+    { fields: ['user_id', 'status'] },
+  ],
 });
 
-export default mongoose.model('InterviewSession', interviewSessionSchema);
-
+export default InterviewSession;

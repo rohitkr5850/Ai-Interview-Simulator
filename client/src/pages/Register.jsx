@@ -1,295 +1,49 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
-import { useTheme } from '../context/ThemeContext.jsx';
+import { FiArrowUpRight } from 'react-icons/fi';
+import { useAuth } from '../hooks/useAuth.js';
 
-const Register = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-    role: 'MERN',
-    experienceLevel: 'Beginner',
-  });
+export default function Register() {
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '', role: 'Software Engineer', experienceLevel: 'Beginner' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
-  const { theme } = useTheme();
   const navigate = useNavigate();
+  const api = import.meta.env.VITE_API_URL || 'http://localhost:5002/api';
+  const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters');
-      return;
-    }
-
+  const submit = async (event) => {
+    event.preventDefault(); setError('');
+    if (form.password.length < 8) return setError('Use at least 8 characters for your password.');
+    if (form.password !== form.confirmPassword) return setError('The passwords do not match.');
     setLoading(true);
-
     try {
-      const { confirmPassword, ...userData } = formData;
-      await register(userData);
+      const payload = { name: form.name, email: form.email, password: form.password, role: form.role, experienceLevel: form.experienceLevel };
+      await register(payload);
       navigate('/dashboard');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed. Please try again.');
-    } finally {
-      setLoading(false);
     }
+    catch (err) { setError(err.response?.data?.message || 'We couldn’t create your account. Please try again.'); }
+    finally { setLoading(false); }
   };
 
-  return (
-    <div className={`min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden ${
-      theme === 'dark'
-        ? 'bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900'
-        : 'bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50'
-    }`}>
-      {/* Background decoration */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className={`absolute top-20 left-10 w-72 h-72 rounded-full blur-3xl opacity-20 ${
-          theme === 'dark' ? 'bg-purple-500' : 'bg-blue-400'
-        }`}></div>
-        <div className={`absolute bottom-20 right-10 w-96 h-96 rounded-full blur-3xl opacity-20 ${
-          theme === 'dark' ? 'bg-pink-500' : 'bg-purple-400'
-        }`}></div>
-      </div>
-
-      <div className="relative max-w-md w-full">
-        <div className={`p-8 rounded-2xl shadow-premium-lg ${
-          theme === 'dark' ? 'card-premium-dark' : 'card-premium'
-        }`}>
-          {/* Logo */}
-          <div className="text-center mb-8">
-            <div className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 ${
-              theme === 'dark'
-                ? 'bg-gradient-to-br from-blue-600 to-purple-600'
-                : 'bg-gradient-to-br from-blue-500 to-purple-500'
-            }`}>
-              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-              </svg>
-            </div>
-            <h2 className={`text-3xl font-bold mb-2 ${
-              theme === 'dark' ? 'text-white' : 'text-gray-900'
-            }`}>
-              Create Account
-            </h2>
-            <p className={`text-sm ${
-              theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-            }`}>
-              Start your interview practice journey
-            </p>
-          </div>
-
-          <form className="space-y-5" onSubmit={handleSubmit}>
-            {error && (
-              <div className={`px-4 py-3 rounded-lg flex items-center space-x-2 ${
-                theme === 'dark'
-                  ? 'bg-red-900/20 border border-red-700 text-red-300'
-                  : 'bg-red-50 border border-red-400 text-red-700'
-              }`}>
-                <svg className="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                </svg>
-                <span className="text-sm">{error}</span>
-              </div>
-            )}
-
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="name" className={`block text-sm font-medium mb-2 ${
-                  theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                }`}>
-                  Full Name
-                </label>
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  required
-                  className={`block w-full px-4 py-3 rounded-lg border transition-all focus:outline-none focus:ring-2 ${
-                    theme === 'dark'
-                      ? 'bg-gray-800/50 border-gray-700 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-purple-500/20'
-                      : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20'
-                  }`}
-                  placeholder="John Doe"
-                  value={formData.name}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label htmlFor="email" className={`block text-sm font-medium mb-2 ${
-                  theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                }`}>
-                  Email address
-                </label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  className={`block w-full px-4 py-3 rounded-lg border transition-all focus:outline-none focus:ring-2 ${
-                    theme === 'dark'
-                      ? 'bg-gray-800/50 border-gray-700 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-purple-500/20'
-                      : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20'
-                  }`}
-                  placeholder="you@example.com"
-                  value={formData.email}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label htmlFor="password" className={`block text-sm font-medium mb-2 ${
-                  theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                }`}>
-                  Password
-                </label>
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  required
-                  className={`block w-full px-4 py-3 rounded-lg border transition-all focus:outline-none focus:ring-2 ${
-                    theme === 'dark'
-                      ? 'bg-gray-800/50 border-gray-700 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-purple-500/20'
-                      : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20'
-                  }`}
-                  placeholder="Min 6 characters"
-                  value={formData.password}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label htmlFor="confirmPassword" className={`block text-sm font-medium mb-2 ${
-                  theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                }`}>
-                  Confirm Password
-                </label>
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type="password"
-                  required
-                  className={`block w-full px-4 py-3 rounded-lg border transition-all focus:outline-none focus:ring-2 ${
-                    theme === 'dark'
-                      ? 'bg-gray-800/50 border-gray-700 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-purple-500/20'
-                      : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20'
-                  }`}
-                  placeholder="Confirm your password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="role" className={`block text-sm font-medium mb-2 ${
-                    theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                  }`}>
-                    Target Role
-                  </label>
-                  <select
-                    id="role"
-                    name="role"
-                    className={`block w-full px-4 py-3 rounded-lg border transition-all focus:outline-none focus:ring-2 ${
-                      theme === 'dark'
-                        ? 'bg-gray-800/50 border-gray-700 text-white focus:border-purple-500 focus:ring-purple-500/20'
-                        : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20'
-                    }`}
-                    value={formData.role}
-                    onChange={handleChange}
-                  >
-                    <option value="Frontend">Frontend</option>
-                    <option value="Backend">Backend</option>
-                    <option value="MERN">MERN</option>
-                    <option value="Full Stack">Full Stack</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="experienceLevel" className={`block text-sm font-medium mb-2 ${
-                    theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                  }`}>
-                    Experience
-                  </label>
-                  <select
-                    id="experienceLevel"
-                    name="experienceLevel"
-                    className={`block w-full px-4 py-3 rounded-lg border transition-all focus:outline-none focus:ring-2 ${
-                      theme === 'dark'
-                        ? 'bg-gray-800/50 border-gray-700 text-white focus:border-purple-500 focus:ring-purple-500/20'
-                        : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20'
-                    }`}
-                    value={formData.experienceLevel}
-                    onChange={handleChange}
-                  >
-                    <option value="Beginner">Beginner</option>
-                    <option value="Intermediate">Intermediate</option>
-                    <option value="Advanced">Advanced</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                disabled={loading}
-                className={`group relative w-full flex justify-center py-3 px-4 rounded-lg text-base font-semibold text-white shadow-premium hover-lift transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-                  theme === 'dark'
-                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700'
-                    : 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700'
-                }`}
-              >
-                {loading ? (
-                  <span className="flex items-center">
-                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Creating account...
-                  </span>
-                ) : (
-                  'Create Account'
-                )}
-              </button>
-            </div>
-
-            <div className="text-center">
-              <span className={`text-sm ${
-                theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-              }`}>
-                Already have an account?{' '}
-                <Link
-                  to="/login"
-                  className={`font-semibold transition-colors ${
-                    theme === 'dark'
-                      ? 'text-purple-400 hover:text-purple-300'
-                      : 'text-blue-600 hover:text-blue-700'
-                  }`}
-                >
-                  Login
-                </Link>
-              </span>
-            </div>
-          </form>
-        </div>
-      </div>
+  return <main className="studio-container studio-auth-page studio-page-enter flex w-full">
+    <div className="mx-auto grid w-full max-w-4xl overflow-hidden rounded-[24px] border border-[var(--line)] bg-[var(--surface)] shadow-[0_28px_80px_-48px_rgba(24,35,29,.36)] md:grid-cols-[.9fr_1.1fr]">
+      <section className="relative hidden min-h-[560px] flex-col justify-between overflow-hidden bg-[#1e2923] p-8 text-white md:flex lg:p-10"><div className="absolute -bottom-16 -left-24 h-80 w-80 rounded-full bg-[#c7f36b]/10 blur-2xl"/><div className="relative"><div className="studio-eyebrow text-[#c7f36b]">Interview Studio</div><h1 className="mt-7 max-w-sm text-3xl font-black leading-[1.08] lg:text-4xl">Make practice count.</h1><p className="mt-5 max-w-sm leading-7 text-white/65">A focused space to rehearse, reflect and show up ready for the opportunity you want.</p></div><div className="relative rounded-2xl border border-white/10 bg-white/[.04] p-5"><div className="studio-eyebrow text-white/40">A small reminder</div><p className="mt-3 text-xl font-bold leading-snug">Every strong answer gets better with practice.</p><div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-2/3 rounded-full bg-[#c7f36b]"/></div></div><span className="studio-eyebrow relative text-white/35">A better kind of preparation</span></section>
+      <section className="p-5 sm:p-8 lg:p-10"><div className="mx-auto w-full max-w-sm"><div className="studio-eyebrow">Start with a clean slate</div><h2 className="mt-3 text-3xl font-black tracking-tight">Create your account</h2><p className="mt-2 text-sm studio-muted">Your first practice round is a few details away.</p>
+        {error && <div role="alert" className="mt-5 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
+        <form className="mt-5 space-y-3 sm:mt-7 sm:space-y-4" onSubmit={submit}>
+          <label className="block"><span className="mb-1 block text-sm font-bold sm:mb-2">Name</span><input className="studio-input" type="text" autoComplete="name" required minLength={2} maxLength={80} value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Your name"/></label>
+          <label className="block"><span className="mb-1 block text-sm font-bold sm:mb-2">Email address</span><input className="studio-input" type="email" autoComplete="email" required value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="you@example.com"/></label>
+          <label className="block"><span className="mb-1 block text-sm font-bold sm:mb-2">Current role</span><input className="studio-input" required maxLength={80} value={form.role} onChange={(e) => set('role', e.target.value)} placeholder="e.g. Product Designer"/></label>
+          <label className="block"><span className="mb-1 block text-sm font-bold sm:mb-2">Experience level</span><select className="studio-input" value={form.experienceLevel} onChange={(e) => set('experienceLevel', e.target.value)}><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
+          <label className="block"><span className="mb-1 block text-sm font-bold sm:mb-2">Password</span><input className="studio-input" type="password" autoComplete="new-password" required minLength={8} value={form.password} onChange={(e) => set('password', e.target.value)} placeholder="At least 8 characters"/></label>
+          <label className="block"><span className="mb-1 block text-sm font-bold sm:mb-2">Confirm password</span><input className="studio-input" type="password" autoComplete="new-password" required value={form.confirmPassword} onChange={(e) => set('confirmPassword', e.target.value)} placeholder="Enter it again"/></label>
+          <button className="studio-button studio-button-primary mt-2 w-full" disabled={loading}>{loading ? 'Creating account…' : 'Create account'} <FiArrowUpRight /></button>
+        </form>
+        <div className="my-4 flex items-center gap-3 sm:my-6"><span className="h-px flex-1 bg-[var(--line)]"/><span className="text-xs font-semibold studio-muted">OR</span><span className="h-px flex-1 bg-[var(--line)]"/></div>
+        <a href={`${api}/auth/google`} className="studio-button studio-button-quiet w-full"><svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.42 37.11 46.98 31.32 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 019.75 24c0-1.59.28-3.13.78-4.59l-7.98-6.19A23.97 23.97 0 000 24c0 3.89.93 7.56 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.91 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Continue with Google</a>
+        <p className="mt-5 text-center text-sm studio-muted sm:mt-7">Already have an account? <Link className="font-extrabold text-[var(--ink)] underline decoration-[#b8dc69] decoration-2 underline-offset-4" to="/login">Sign in</Link></p>
+      </div></section>
     </div>
-  );
-};
-
-export default Register;
+  </main>;
+}

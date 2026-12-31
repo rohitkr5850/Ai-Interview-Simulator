@@ -1,40 +1,34 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002/api';
 
 const api = axios.create({
   baseURL: API_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' },
 });
 
-// Add token to requests
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
+let refreshPromise = null;
+const isAuthAction = (url = '') => /\/auth\/(login|register|refresh|logout|logout-all|google(?:\/callback)?)\/?$/.test(url);
 
-// Handle token expiration
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
+  async (error) => {
+    const config = error.config;
+    if (error.response?.status !== 401 || !config || isAuthAction(config.url) || config._sessionRefreshAttempted) {
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
+
+    config._sessionRefreshAttempted = true;
+    try {
+      refreshPromise ||= api.post('/auth/refresh').finally(() => { refreshPromise = null; });
+      await refreshPromise;
+      return api.request(config);
+    } catch (refreshError) {
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('interview-studio:session-expired'));
+      return Promise.reject(refreshError);
+    }
   }
 );
 
 export default api;
-

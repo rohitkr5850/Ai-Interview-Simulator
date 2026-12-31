@@ -1,53 +1,42 @@
-export const errorHandler = (err, req, res, next) => {
-  let error = { ...err };
-  error.message = err.message;
+import { UniqueConstraintError, ValidationError } from 'sequelize';
 
-  // Log error with more details
-  console.error('Error occurred:', {
-    message: err.message,
-    stack: err.stack,
-    name: err.name,
-    code: err.code,
-    status: err.status,
-  });
+export const errorHandler = (error, req, res, next) => {
+  if (res.headersSent) return next(error);
 
-  // Mongoose bad ObjectId
-  if (err.name === 'CastError') {
-    const message = 'Resource not found';
-    error = { message, statusCode: 404 };
+  const status = Number(error.status || error.statusCode) || 500;
+  const safeStatus = status >= 400 && status < 600 ? status : 500;
+  if (safeStatus >= 500) {
+    console.error(JSON.stringify({
+      level: 'error',
+      event: 'request_failed',
+      requestId: req.requestId || null,
+      method: req.method,
+      path: req.path,
+      status: safeStatus,
+      errorName: error.name || 'Error',
+      errorCode: error.code || null,
+    }));
   }
 
-  // Mongoose duplicate key
-  if (err.code === 11000) {
-    const message = 'Duplicate field value entered';
-    error = { message, statusCode: 400 };
+  const response = { success: false, requestId: req.requestId || null };
+  if (error instanceof UniqueConstraintError) {
+    return res.status(409).json({ ...response, message: 'That email address is already registered.' });
+  }
+  if (error instanceof ValidationError) {
+    return res.status(400).json({
+      ...response,
+      message: error.errors.map((item) => item.message).join(' '),
+    });
+  }
+  if (error.message === 'This origin is not allowed by CORS.') {
+    return res.status(403).json({ ...response, message: 'This origin is not allowed.' });
   }
 
-  // Mongoose validation error
-  if (err.name === 'ValidationError') {
-    const message = Object.values(err.errors).map(val => val.message).join(', ');
-    error = { message, statusCode: 400 };
-  }
-
-  // Groq API errors - provide user-friendly messages
-  if (err.message && err.message.includes('Groq')) {
-    error.message = err.message;
-    // Rate limit errors
-    if (err.message.includes('rate limit') || err.message.includes('429')) {
-      error.statusCode = 429; // Too Many Requests
-    } else {
-      error.statusCode = 500;
-    }
-  }
-
-  res.status(error.statusCode || 500).json({
-    success: false,
-    message: error.message || 'Server Error',
-    errorCode: err.code || error.code,
-    ...(process.env.NODE_ENV === 'development' && { 
-      stack: err.stack,
-      error: err.message,
-    }),
+  return res.status(safeStatus).json({
+    ...response,
+    message: safeStatus >= 500 && process.env.NODE_ENV === 'production'
+      ? 'Something went wrong. Please try again.'
+      : error.message || 'Server error.',
+    ...(process.env.NODE_ENV === 'development' && { stack: error.stack }),
   });
 };
-

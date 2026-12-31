@@ -1,47 +1,26 @@
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
 import { authService } from '../services/authService.js';
+import { useAuth } from '../hooks/useAuth.js';
 
-const OAuthCallback = () => {
-  const [searchParams] = useSearchParams();
+export default function OAuthCallback() {
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const { updateUser } = useAuth();
-
   useEffect(() => {
-    const token = searchParams.get('token');
-    const error = searchParams.get('error');
-
-    if (error) {
-      navigate('/login?error=oauth_failed');
-      return;
+    let active = true;
+    if (params.get('error')) {
+      navigate('/login?error=oauth_failed', { replace: true });
+      return undefined;
     }
-
-    if (token) {
-      localStorage.setItem('token', token);
-      authService.getMe()
-        .then((response) => {
-          localStorage.setItem('user', JSON.stringify(response.user));
-          updateUser(response.user);
-          navigate('/dashboard');
-        })
-        .catch(() => {
-          navigate('/login?error=auth_failed');
-        });
-    } else {
-      navigate('/login');
-    }
-  }, [searchParams, navigate, updateUser]);
-
-  return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-        <p className="text-gray-600">Completing authentication...</p>
-      </div>
-    </div>
-  );
-};
-
-export default OAuthCallback;
-
+    authService.getMe()
+      .then((response) => {
+        if (!active) return;
+        updateUser(response.user);
+        navigate('/dashboard', { replace: true });
+      })
+      .catch(() => { if (active) navigate('/login?error=auth_failed', { replace: true }); });
+    return () => { active = false; };
+  }, [params, navigate, updateUser]);
+  return <main className="studio-container grid min-h-[50vh] place-items-center"><div className="studio-card max-w-sm p-7 text-center"><div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[var(--line)] border-t-[#809f3a]"/><p className="mt-4 text-sm font-semibold">Finishing your sign in…</p></div></main>;
+}
